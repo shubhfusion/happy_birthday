@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For My Brother 🎉</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;background:#050014;color:white}
+body{display:flex;align-items:center;justify-content:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+.scene{position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+.card{width:min(900px,94vw);min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+
+/* Gift Box Unwrapping Stage */
+#gift-stage{display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:10;transition:transform 0.3s ease}
+#gift-stage:hover{transform:scale(1.08)}
+.gift-box{font-size:clamp(80px,15vw,140px);animation:wiggle 1.2s infinite ease-in-out;filter:drop-shadow(0 0 35px #ff2bd6)}
+.gift-hint{margin-top:15px;font-size:clamp(16px,3vw,24px);font-weight:bold;letter-spacing:2px;color:#ffe66d;text-shadow:0 0 10px rgba(255,230,109,0.8);animation:pulseText 1.5s infinite alternate}
+
+/* Main Content (Hidden until opened) */
+.content-wrap{display:none;flex-direction:column;align-items:center;justify-content:center;width:100%}
+
+#title{font-size:clamp(42px,9vw,100px);line-height:.95;font-weight:1000;text-transform:uppercase;letter-spacing:2px;
+background:linear-gradient(90deg,#ff2bd6,#6ee7ff,#ffe66d,#7cff6b,#ff2bd6);background-size:300% 100%;
+-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite,pop 1s cubic-bezier(.2,1.5,.3,1) forwards;
+filter:drop-shadow(0 0 25px rgba(255,255,255,.6))}
+
+#subtitle{margin-top:18px;font-size:clamp(18px,4vw,28px);font-weight:700;opacity:0;animation:fadeup 1.2s .3s forwards}
+
+.photoWrap{margin-top:24px;position:relative;opacity:0;transform:scale(.7);animation:photoIn 1.2s .6s forwards;perspective:1000px}
+.photo{width:min(300px,70vw);max-height:42vh;object-fit:cover;border-radius:24px;border:4px solid rgba(255,255,255,.9);box-shadow:0 0 30px #ff2bd6,0 0 60px #6ee7ff;transition:transform 0.3s ease}
+.photo:hover{transform:rotateY(10deg) rotateX(10deg) scale(1.03)}
+
+.message{margin-top:18px;font-size:clamp(16px,3vw,22px);line-height:1.45;max-width:700px;opacity:0;animation:fadeup 1.2s .9s forwards}
+
+.btn-group{display:flex;gap:15px;margin-top:24px;opacity:0;animation:fadeup 1.2s 1.2s forwards}
+button{padding:14px 28px;border:2px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(255,255,255,.15);color:#fff;font-size:16px;font-weight:800;cursor:pointer;backdrop-filter:blur(10px);transition:all 0.3s ease;box-shadow:0 0 15px rgba(255,255,255,0.2)}
+button:hover{background:#ff2bd6;border-color:#fff;transform:translateY(-3px) scale(1.05);box-shadow:0 0 25px #ff2bd6}
+
+/* Animations */
+@keyframes wiggle{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes pulseText{to{opacity:0.6;transform:scale(0.98)}}
+@keyframes rainbow{to{background-position:300% 0}}
+@keyframes pop{0%{transform:scale(.2) rotate(-8deg);opacity:0}70%{transform:scale(1.1) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes fadeup{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+@keyframes photoIn{to{opacity:1;transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+
+<div class="scene">
+  <div class="card">
+    
+    <!-- Initial Interactive Gift Box -->
+    <div id="gift-stage" onclick="openGift()">
+      <div class="gift-box">🎁</div>
+      <div class="gift-hint">CLICK TO UNWRAP YOUR SURPRISE! 👀</div>
+    </div>
+
+    <!-- Surprise Revealed Content -->
+    <div class="content-wrap" id="content">
+      <div id="title">HAPPY BIRTHDAY<br>BROTHER 🎉</div>
+      <div id="subtitle">Today is your day. Let's make some noise! 🥳</div>
+      
+      <div class="photoWrap">
+        <img class="photo" src="brother.jpg" alt="Brother Photo">
+      </div>
+
+      <div class="message">To the coolest brother ever—may your year be packed with big wins, endless laughs, and unforgettable adventures! 🚀💥</div>
+
+      <div class="btn-group">
+        <button onclick="triggerMoreSurprises()">MORE MAGIC! ✨</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// --- Audio Generator ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playTone(freq, type, duration) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function playCelebrationSound() {
+  const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
+  notes.forEach((freq, i) => {
+    setTimeout(() => playTone(freq, 'triangle', 0.4), i * 80);
+  });
+}
+
+// --- Canvas FX: Confetti & Floating Balloons ---
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+});
+
+const particles = [];
+const balloons = [];
+const colors = ['#ff2bd6', '#6ee7ff', '#ffe66d', '#7cff6b', '#ff70a6', '#ff9770'];
+
+class Particle {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.size = Math.random() * 8 + 4;
+    this.speedX = (Math.random() - 0.5) * 12;
+    this.speedY = (Math.random() - 0.7) * 14;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+    this.gravity = 0.2;
+    this.rotation = Math.random() * 360;
+    this.rotSpeed = (Math.random() - 0.5) * 10;
+    this.opacity = 1;
+  }
+  update() {
+    this.speedY += this.gravity;
+    this.x += this.speedX;
+    this.y += this.speedY;
+    this.rotation += this.rotSpeed;
+    this.opacity -= 0.008;
+  }
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate((this.rotation * Math.PI) / 180);
+    ctx.globalAlpha = Math.max(0, this.opacity);
+    ctx.fillStyle = this.color;
+    ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+    ctx.restore();
+  }
+}
+
+class Balloon {
+  constructor() {
+    this.x = Math.random() * width;
+    this.y = height + Math.random() * 100;
+    this.radius = Math.random() * 20 + 25;
+    this.speedY = Math.random() * 1.5 + 1;
+    this.speedX = Math.sin(this.y * 0.05) * 0.5;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+  }
+  update() {
+    this.y -= this.speedY;
+    this.x += Math.sin(this.y * 0.02) * 0.8;
+    if (this.y < -100) {
+      this.y = height + 100;
+      this.x = Math.random() * width;
+    }
+  }
+  draw() {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.globalAlpha = 0.7;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y + this.radius);
+    ctx.lineTo(this.x, this.y + this.radius + 30);
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = 0.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function spawnConfetti(count = 100) {
+  for (let i = 0; i < count; i++) {
+    particles.push(new Particle(width / 2, height / 2));
+  }
+}
+
+function initBalloons() {
+  for (let i = 0; i < 15; i++) {
+    balloons.push(new Balloon());
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, width, height);
+
+  balloons.forEach((b) => {
+    b.update();
+    b.draw();
+  });
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    particles[i].update();
+    particles[i].draw();
+    if (particles[i].opacity <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// --- Interaction Logic ---
+function openGift() {
+  document.getElementById('gift-stage').style.display = 'none';
+  const content = document.getElementById('content');
+  content.style.display = 'flex';
+  
+  playCelebrationSound();
+  spawnConfetti(150);
+  initBalloons();
+}
+
+function triggerMoreSurprises() {
+  playCelebrationSound();
+  spawnConfetti(100);
+}
+
+animate();
+</script>
+
+</body>
+</html>
